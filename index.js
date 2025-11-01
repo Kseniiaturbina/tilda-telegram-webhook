@@ -9,28 +9,13 @@ const app = express();
 
 const MAX_FILE_MB = Number(process.env.MAX_FILE_MB || 50);
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-const ALLOWED = (process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean);
+const TELEGRAM_CHAT_ID   = process.env.TELEGRAM_CHAT_ID;
 
 if (!TELEGRAM_BOT_TOKEN) console.warn('⚠ TELEGRAM_BOT_TOKEN не задан');
-if (!TELEGRAM_CHAT_ID) console.warn('⚠ TELEGRAM_CHAT_ID не задан');
+if (!TELEGRAM_CHAT_ID)   console.warn('⚠ TELEGRAM_CHAT_ID не задан');
 
-app.use(cors({
-  origin(origin, cb) {
-    if (!origin) return cb(null, true);
-    const ok = ALLOWED.some(pattern => {
-      if (pattern.includes('*')) {
-        const re = new RegExp('^' + pattern.replace(/\./g,'\\.').replace(/\*/g,'.*') + '$');
-        return re.test(origin);
-      }
-      return origin === pattern;
-    });
-    cb(ok ? null : new Error('CORS: origin not allowed'));
-  }
-}));
+// снимаем защиту CORS
+app.use(cors());
 
 app.use(express.json({ limit: '64mb' }));
 app.use(express.urlencoded({ extended: true, limit: '64mb' }));
@@ -39,7 +24,6 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_MB * 1024 * 1024 }
 });
-
 const TG = axios.create({
   baseURL: `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/`,
   timeout: 20000
